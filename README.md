@@ -1,102 +1,110 @@
 # Low-Resolution CCTV Face Enhancement
-**Sentio Mind · POC Assignment · Project 4**
-
-GitHub: https://github.com/Sentiodirector/sentio-poc-face-enhancement.git
-Branch: FirstName_LastName_RollNumber
 
 ---
 
-## Why This Exists
+## Project Title
 
-School CCTV cameras are mounted high and use cheap lenses. When Sentio Mind crops a face from that footage it is often 12 to 80 pixels wide. At that size DeepFace emotion analysis gives garbage, face_recognition matching fails most of the time, and the profile photos shown to staff look like blurry blobs. No deep learning super-resolution models allowed — this has to run on CPU in under 30 seconds for 100 faces.
+**Low-Resolution CCTV Face Enhancement**
 
----
+Turn small and blurry CCTV face images into clear profile photos.
 
-## What You Receive
+## Input
 
-```
-p4_face_enhancement/
-├── raw_faces/
-│   ├── face_001.jpg        ← tiny CCTV face crops, typically 12–80px wide
-│   └── ...                 ← download from dataset link
-├── reference_identities/
-│   ├── person_A.jpg        ← clear high-res photos for evaluation only
-│   └── ...
-├── face_enhancement.py     ← your template — copy to solution.py
-├── face_enhancement.json   ← schema for evaluation_metrics.json
-└── README.md
-```
+| Input Type | Description |
+|------------|-------------|
+| raw_faces/ | A folder with 50-100 JPEG face images |
+| reference_identities/ | A folder with reference images for testing |
+
+The face images are crops from CCTV footage.
 
 ---
 
-## What You Must Build
+## Output
 
-Run `python solution.py` → it must produce:
-
-1. `enhanced_faces/` — all processed images at exactly 240×240 JPEG
-2. `enhancement_report.html` — side-by-side A/B grid: original vs enhanced
-3. `evaluation_metrics.json` — follows `face_enhancement.json` schema exactly
-
-### The 4-Stage Pipeline (run in this exact order)
-
-**Stage 1 — Denoise**
-```python
-cv2.fastNlMeansDenoisingColored(img, h=8, hColor=8, templateWindowSize=7, searchWindowSize=21)
-```
-
-**Stage 2 — CLAHE**
-Convert to LAB. Apply CLAHE (clipLimit=3.5, tileGridSize=(4,4)) to L channel only. Convert back to BGR.
-
-**Stage 3 — Multi-step upscale**
-If short side < 64px: upscale 2× LANCZOS4 → unsharp mask (sigma=1.0, strength=1.6) → upscale 2× LANCZOS4 → resize to 240×240.
-Else: direct resize to 240×240 LANCZOS4.
-
-**Stage 4 — Zone sharpening**
-Use MediaPipe Face Mesh to locate eye + nose region. Apply unsharp(sigma=0.8, strength=2.0) to that region. Apply unsharp(sigma=1.2, strength=1.3) to the rest. Fallback if no face found: apply unsharp(sigma=1.0, strength=1.5) uniformly.
-
-### Metrics to Report
-
-- Face recognition match accuracy before enhancement (%)
-- Face recognition match accuracy after enhancement (%)
-- Average Laplacian variance before and after (sharpness)
-- Average SSIM improvement (scikit-image)
+| Output Type | Description |
+|-------------|-------------|
+| enhanced_faces/ | Folder with enhanced 240x240 JPEG images |
+| enhancement_report.html | Side-by-side A/B comparison report |
+| evaluation_metrics.json | Quality improvement metrics |
 
 ---
 
-## Hard Rules
+## Tools Used
 
-- No deep learning models (ESRGAN, GFPGAN, etc.)
-- Output must be exactly 240×240 pixels
-- 100 faces must process in under 30 seconds on CPU
-- Do not rename functions in `face_enhancement.py`
-- Do not change key names in `face_enhancement.json`
-- Python 3.9+, no Jupyter notebooks
+This project uses only Python libraries. No deep learning is used.
 
-## Libraries
-
-```
-opencv-python==4.9.0   face_recognition==1.3.0   mediapipe==0.10.14
-numpy==1.26.4          Pillow==10.3.0             scikit-image==0.22.0
-```
+| Library | Purpose |
+|---------|---------|
+| OpenCV (cv2) | Image processing and enhancement |
+| NumPy | Array operations |
+| Pillow (PIL) | Image loading and saving |
+| scikit-image | Image quality metrics (SSIM) |
+| face_recognition | Face detection and matching |
+| DeepFace | Face recognition evaluation |
 
 ---
 
-## Submit
+## 4 Stages of the Pipeline
 
-| # | File | What |
-|---|------|------|
-| 1 | `solution.py` | Working script |
-| 2 | `enhanced_faces/` | Folder with all 240×240 crops |
-| 3 | `enhancement_report.html` | A/B comparison grid |
-| 4 | `evaluation_metrics.json` | Metrics matching schema |
-| 5 | `demo.mp4` | Screen recording under 2 min |
+The enhancement pipeline has 4 stages. Each stage makes the image better.
 
-Push to your branch only. Do not touch main.
+### Stage 1 - Denoising
+
+**What it does:** Removes noise from the image.
+
+**How it works:**
+- Uses `cv2.fastNlMeansDenoisingColored`
+- Parameters: h=8, hColor=8, template=7
+- Makes the image cleaner by reducing random dots and grain
+
+**Simple words:** Cleans up the image like removing static from a TV screen.
 
 ---
 
-## Bonus
+### Stage 2 - CLAHE (Contrast Enhancement)
 
-Skip enhancement if Laplacian variance of the input is already above 80 — just resize. This saves time on inputs that are already sharp enough.
+**What it does:** Makes the image brighter and clearer.
 
-*Sentio Mind · 2026*
+**How it works:**
+- Converts image to LAB color space
+- Applies CLAHE on L (lightness) channel only
+- Parameters: clipLimit=3.5, tileGridSize=(4,4)
+- Converts back to BGR
+
+**Simple words:** Like turning up the contrast on your phone to see better in the dark.
+
+---
+
+### Stage 3 - Multi-step Lanczos Upscaling
+
+**What it does:** Makes small images bigger while keeping them sharp.
+
+**How it works:**
+- For faces under 64 pixels: use 2x upscale + sharpen + 2x upscale
+- Uses Lanczos interpolation (cv2.INTER_LANCZOS4)
+- Applies unsharp mask between upscale steps
+
+**Simple words:** Like zooming in on a photo but keeping it clear instead of blurry.
+
+---
+
+### Stage 4 - Zone Sharpening
+
+**What it does:** Makes important face parts sharper.
+
+**How it works:**
+- Detects eyes and nose region
+- Applies stronger sharpening on eye+nose area
+- Applies lighter sharpening on rest of face
+- Uses unsharp masking technique
+---
+
+## Success Metrics
+
+The project measures improvement in three ways:
+
+| Metric | Description |
+|--------|-------------|
+| Recognition Accuracy | Compare face matching before vs after enhancement |
+| Sharpness | Measure Laplacian variance (higher = sharper) |
+| SSIM Gain | Structural Similarity Index improvement |
