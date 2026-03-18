@@ -41,11 +41,6 @@ def stage2_clahe(image):
 
     return enhanced
 
-
-# ============================================
-# STAGE 3: MULTI-STEP LANCZOS UPSCALING
-# ============================================
-
 def apply_unsharp_mask(image, sigma=1.0, strength=1.0):
     blurred = cv2.GaussianBlur(image, (0, 0), sigma)
     sharpened = cv2.addWeighted(image, 1.0 + strength, blurred, -strength, 0)
